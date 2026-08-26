@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#111111" />
+<title>Gym Dashboard</title>
+<style>
+:root{
+  --bg:#f5f5f7; --card:#ffffff; --text:#111111; --muted:#6e6e73;
+  --line:#e5e5ea; --accent:#6f5cff; --accent2:#ece9ff; --ok:#198754;
+  --warn:#b7791f; --danger:#c0392b;
+}
+*{box-sizing:border-box}
+body{
+  margin:0; font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",sans-serif;
+  background:var(--bg); color:var(--text);
+}
+.app{max-width:760px;margin:0 auto;padding:18px 14px 90px}
+.header{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:16px}
+h1{font-size:30px;line-height:1;margin:0}
+.sub{font-size:14px;color:var(--muted);margin-top:6px}
+.badge{background:var(--accent2);color:var(--accent);padding:8px 10px;border-radius:999px;font-size:12px;font-weight:700}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;margin-bottom:14px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.metric{padding:14px;border-radius:16px;background:#fafafa;border:1px solid var(--line)}
+.metric .k{font-size:12px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.metric .v{font-size:25px;font-weight:800;margin-top:6px}
+.metric .s{font-size:12px;color:var(--muted);margin-top:3px}
+.section-title{font-size:16px;font-weight:800;margin-bottom:10px}
+.workout-buttons{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button{
+  border:none;border-radius:14px;padding:13px 14px;font-size:15px;font-weight:700;
+  background:#f2f2f7;color:var(--text);cursor:pointer
+}
+button.primary{background:var(--accent);color:#fff}
+button.ghost{background:#fff;border:1px solid var(--line)}
+button.small{padding:8px 10px;font-size:12px}
+button.done{background:#e9f7ef;color:var(--ok)}
+.list{display:flex;flex-direction:column;gap:8px}
+.item{
+  display:grid;grid-template-columns:28px 1fr auto;align-items:center;gap:9px;
+  padding:10px 0;border-bottom:1px solid var(--line)
+}
+.item:last-child{border-bottom:none}
+.num{
+  width:28px;height:28px;border-radius:50%;display:grid;place-items:center;
+  background:#f2f2f7;font-size:12px;font-weight:800
+}
+.item-title{font-weight:700;font-size:14px}
+.item-sub{font-size:12px;color:var(--muted);margin-top:2px}
+input,select{
+  width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:#fff;
+  font-size:16px;color:var(--text)
+}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.label{font-size:12px;color:var(--muted);font-weight:700;margin:0 0 6px 2px}
+.progressbar{height:10px;background:#ededf2;border-radius:999px;overflow:hidden}
+.progressbar span{display:block;height:100%;background:var(--accent);width:0%}
+.macro-wrap{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.macro{padding:14px;border-radius:16px;background:#fafafa;border:1px solid var(--line)}
+.macro strong{font-size:22px}
+.tabs{
+  position:fixed;left:50%;transform:translateX(-50%);bottom:10px;width:min(720px,calc(100% - 20px));
+  background:rgba(255,255,255,.94);backdrop-filter:blur(12px);border:1px solid var(--line);
+  border-radius:20px;padding:7px;display:grid;grid-template-columns:repeat(4,1fr);gap:5px
+}
+.tab{padding:10px 4px;background:transparent;font-size:12px}
+.tab.active{background:var(--accent2);color:var(--accent)}
+.page{display:none}.page.active{display:block}
+.warmup-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.check{
+  display:flex;align-items:center;gap:8px;font-size:13px;padding:9px;border-radius:12px;background:#fafafa
+}
+.check input{width:18px;height:18px}
+.weekday{padding:12px;border-radius:15px;border:1px solid var(--line);background:#fafafa;text-align:center}
+.weekday.done{background:#e9f7ef;border-color:#bce2ca}
+.weekday strong{display:block;font-size:13px}.weekday span{font-size:12px;color:var(--muted)}
+canvas{width:100%;height:180px;border-radius:14px;background:#fafafa;border:1px solid var(--line)}
+.note{font-size:12px;color:var(--muted);line-height:1.45}
+.pill{display:inline-block;padding:6px 9px;border-radius:999px;background:#f2f2f7;font-size:12px;font-weight:700;margin:3px 4px 3px 0}
+hr{border:none;border-top:1px solid var(--line);margin:14px 0}
+@media(max-width:520px){
+  .grid2,.grid3,.macro-wrap,.row{grid-template-columns:1fr}
+  .warmup-grid{grid-template-columns:1fr}
+  h1{font-size:27px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div>
+      <h1>🏋️ Gym Dashboard</h1>
+      <div class="sub">Upper · Legs · Upper • fat-loss + strength tracker</div>
+    </div>
+    <div class="badge">iPhone friendly</div>
+  </div>
+
+  <section id="workout" class="page active">
+    <div class="grid2">
+      <div class="metric">
+        <div class="k">Today</div>
+        <div class="v" id="todayWorkoutLabel">Upper</div>
+        <div class="s">Tap below to switch</div>
+      </div>
+      <div class="metric">
+        <div class="k">Week</div>
+        <div class="v" id="weekDoneMetric">0 / 3</div>
+        <div class="s">strength sessions completed</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">Choose workout</div>
+      <div class="workout-buttons">
+        <button id="upperBtn" class="primary">💪 Upper Body</button>
+        <button id="legsBtn">🦵 Legs</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">🔥 Warm-up</div>
+      <div id="warmupList" class="warmup-grid"></div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">Today's lifts</div>
+      <div id="exerciseList" class="list"></div>
+      <div style="margin-top:12px">
+        <button id="completeWorkout" class="primary" style="width:100%">✓ Complete workout</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="progress" class="page">
+    <div class="grid2">
+      <div class="metric">
+        <div class="k">Latest weight</div>
+        <div class="v"><span id="latestWeight">69.0</span> <span style="font-size:14px">kg</span></div>
+        <div class="s">Use morning weigh-ins for consistency</div>
+      </div>
+      <div class="metric">
+        <div class="k">Latest waist</div>
+        <div class="v"><span id="latestWaist">—</span> <span style="font-size:14px">cm</span></div>
+        <div class="s">Measure at the same point each time</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">Log progress</div>
+      <div class="row">
+        <div>
+          <div class="label">Weight (kg)</div>
+          <input id="weightInput" type="number" step="0.1" min="30" max="250" placeholder="e.g. 68.7">
+        </div>
+        <div>
+          <div class="label">Waist (cm)</div>
+          <input id="waistInput" type="number" step="0.1" min="40" max="200" placeholder="optional">
+        </div>
+      </div>
+      <div style="margin-top:10px"><button id="saveProgress" class="primary" style="width:100%">Save check-in</button></div>
+      <div id="progressMsg" class="note" style="margin-top:8px"></div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">Weight trend</div>
+      <canvas id="weightChart" width="680" height="180"></canvas>
+      <div class="note" style="margin-top:8px">Look at the trend across weeks, not a single day's number.</div>
+    </div>
+  </section>
+
+  <section id="nutrition" class="page">
+    <div class="macro-wrap">
+      <div class="macro">
+        <div class="k">Calories</div>
+        <strong><span id="calNow">0</span> / 1450</strong>
+        <div class="progressbar" style="margin-top:10px"><span id="calBar"></span></div>
+      </div>
+      <div class="macro">
+        <div class="k">Protein</div>
+        <strong><span id="proteinNow">0</span> / 105 g</strong>
+        <div class="progressbar" style="margin-top:10px"><span id="proteinBar"></span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">Quick-add meals</div>
+      <div class="list">
+        <div class="item"><div class="num">🥣</div><div><div class="item-title">Greek-yogurt protein bowl</div><div class="item-sub">200 g yogurt + 15 g whey + 25 g oats + 100 g berries + 10 g chia</div></div><button class="small ghost meal" data-cal="330" data-protein="35">+ Add</button></div>
+        <div class="item"><div class="num">🧀</div><div><div class="item-title">Paneer rice bowl</div><div class="item-sub">100 g paneer + 100 g cooked rice + 250 g veg</div></div><button class="small ghost meal" data-cal="450" data-protein="25">+ Add</button></div>
+        <div class="item"><div class="num">☕</div><div><div class="item-title">Iced coffee + fruit</div><div class="item-sub">Almond milk + ½ scoop whey + fruit</div></div><button class="small ghost meal" data-cal="210" data-protein="17">+ Add</button></div>
+        <div class="item"><div class="num">🍛</div><div><div class="item-title">Soya rice bowl</div><div class="item-sub">40 g dry soya + 100 g cooked rice + 250 g veg + 75 g yogurt</div></div><button class="small ghost meal" data-cal="420" data-protein="30">+ Add</button></div>
+      </div>
+      <hr>
+      <div class="row">
+        <div><div class="label">Custom calories</div><input id="customCal" type="number" min="0" placeholder="kcal"></div>
+        <div><div class="label">Custom protein</div><input id="customProtein" type="number" min="0" placeholder="g"></div>
+      </div>
+      <div style="margin-top:10px"><button id="addCustom" style="width:100%">Add custom item</button></div>
+      <div style="margin-top:8px"><button id="resetNutrition" class="ghost" style="width:100%">Reset day</button></div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">Daily targets</div>
+      <span class="pill">~1,400–1,500 kcal</span>
+      <span class="pill">~100–115 g protein</span>
+      <span class="pill">4–5k+ steps</span>
+      <span class="pill">3 strength sessions/week</span>
+      <div class="note" style="margin-top:8px">Food values vary by brand, especially paneer and yogurt. Use your package labels when you want precise logging.</div>
+    </div>
+  </section>
+
+  <section id="week" class="page">
+    <div class="card">
+      <div class="section-title">This week's training</div>
+      <div class="grid3">
+        <div id="day1" class="weekday"><strong>Day 1</strong><span>Upper</span></div>
+        <div id="day2" class="weekday"><strong>Day 2</strong><span>Legs</span></div>
+        <div id="day3" class="weekday"><strong>Day 3</strong><span>Upper</span></div>
+      </div>
+      <div style="margin-top:12px"><button id="resetWeek" class="ghost" style="width:100%">Reset training week</button></div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">Weekly fat-loss review</div>
+      <div class="list">
+        <div class="item"><div class="num">⚖️</div><div><div class="item-title">Weekly-average weight</div><div class="item-sub">Trend should matter more than daily fluctuations</div></div></div>
+        <div class="item"><div class="num">📏</div><div><div class="item-title">Waist measurement</div><div class="item-sub">Same conditions each week</div></div></div>
+        <div class="item"><div class="num">🏋️</div><div><div class="item-title">Strength trend</div><div class="item-sub">Ideally stable or improving</div></div></div>
+        <div class="item"><div class="num">📸</div><div><div class="item-title">Progress photos</div><div class="item-sub">Front · side · back every ~4 weeks</div></div></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<nav class="tabs" aria-label="Dashboard tabs">
+  <button class="tab active" data-page="workout">🏋️<br>Workout</button>
+  <button class="tab" data-page="progress">📈<br>Progress</button>
+  <button class="tab" data-page="nutrition">🍽️<br>Nutrition</button>
+  <button class="tab" data-page="week">📅<br>Week</button>
+</nav>
+
+<script>
+const upperWarmup = ["Face up/down","Down + right","Sideways","Torso twists","Arm swings","Hand raises","Toe touches","Knee extensions","Calf flexion / extension","Resistance band","Cat up/down","Back stretch"];
+const legsWarmup = ["Face up/down","Down + right","Sideways","Torso twists","Arm swings","Hand raises","Toe touches","Hip mobility","Frog stretch","Heel up/down","Lunge extensions","Knee strengthening"];
+
+const upperExercises = [
+  ["Dumbbell chest press","Chest · triceps · front shoulders"],
+  ["Lat pulldowns","Lats · upper back · biceps"],
+  ["Bicep curls","Biceps"],
+  ["Tricep extensions","Triceps"],
+  ["Shoulder press","Shoulders · triceps"],
+  ["Shrugs","Upper traps"],
+  ["Face pulls","Rear delts · upper back"],
+  ["Tricep pulldowns","Triceps"],
+  ["Weighted lower-back extensions","Spinal erectors · glutes"],
+  ["Side extensions","Obliques · lateral core"]
+];
+
+const legExercises = [
+  ["Squats · 3 sets","Quads · glutes · core"],
+  ["Leg press","Quads · glutes"],
+  ["Leg curls / back kick","Hamstrings · glutes"],
+  ["Wide squat · 8 kg kettlebell","Glutes · adductors · quads"],
+  ["Hip thrusts","Glutes · hamstrings"],
+  ["Leg curls","Hamstrings"],
+  ["Single-leg raises","Hip flexors · quads"],
+  ["Hip abductor","Glute medius / outer hip"],
+  ["Hip adductor","Inner thigh / adductors"],
+  ["Calf raises","Calves"]
+];
+
+let currentWorkout = localStorage.getItem("currentWorkout") || "upper";
+let weekDone = JSON.parse(localStorage.getItem("weekDone") || "[false,false,false]");
+let nutrition = JSON.parse(localStorage.getItem("nutrition") || '{"cal":0,"protein":0}');
+let progressData = JSON.parse(localStorage.getItem("progressData") || '[]');
+
+function renderWorkout(){
+  const isUpper = currentWorkout === "upper";
+  document.getElementById("upperBtn").className = isUpper ? "primary" : "";
+  document.getElementById("legsBtn").className = !isUpper ? "primary" : "";
+  document.getElementById("todayWorkoutLabel").textContent = isUpper ? "Upper" : "Legs";
+
+  const warm = isUpper ? upperWarmup : legsWarmup;
+  document.getElementById("warmupList").innerHTML = warm.map((x,i)=>`
+    <label class="check"><input type="checkbox" data-warm="${currentWorkout}-${i}"> <span>${x}</span></label>
+  `).join("");
+
+  const exercises = isUpper ? upperExercises : legExercises;
+  document.getElementById("exerciseList").innerHTML = exercises.map((x,i)=>`
+    <div class="item">
+      <div class="num">${i+1}</div>
+      <div>
+        <div class="item-title">${x[0]}</div>
+        <div class="item-sub">${x[1]}</div>
+      </div>
+      <button class="small ghost exercise-done">Log</button>
+    </div>
+  `).join("");
+
+  document.querySelectorAll(".exercise-done").forEach(btn=>{
+    btn.addEventListener("click",()=>{
+      btn.classList.toggle("done");
+      btn.textContent = btn.classList.contains("done") ? "✓ Done" : "Log";
+    });
+  });
+}
+document.getElementById("upperBtn").addEventListener("click",()=>{currentWorkout="upper";localStorage.setItem("currentWorkout",currentWorkout);renderWorkout()});
+document.getElementById("legsBtn").addEventListener("click",()=>{currentWorkout="legs";localStorage.setItem("currentWorkout",currentWorkout);renderWorkout()});
+
+document.getElementById("completeWorkout").addEventListener("click",()=>{
+  const next = weekDone.findIndex(x=>!x);
+  if(next !== -1) weekDone[next] = true;
+  localStorage.setItem("weekDone",JSON.stringify(weekDone));
+  renderWeek();
+  document.getElementById("completeWorkout").textContent = "✓ Workout completed";
+  document.getElementById("completeWorkout").classList.add("done");
+  setTimeout(()=>{document.getElementById("completeWorkout").textContent="✓ Complete workout";document.getElementById("completeWorkout").classList.remove("done")},1200);
+});
+
+function renderWeek(){
+  ["day1","day2","day3"].forEach((id,i)=>{
+    document.getElementById(id).classList.toggle("done",!!weekDone[i]);
+  });
+  document.getElementById("weekDoneMetric").textContent = `${weekDone.filter(Boolean).length} / 3`;
+}
+document.getElementById("resetWeek").addEventListener("click",()=>{
+  weekDone=[false,false,false];localStorage.setItem("weekDone",JSON.stringify(weekDone));renderWeek();
+});
+
+function renderNutrition(){
+  document.getElementById("calNow").textContent = nutrition.cal;
+  document.getElementById("proteinNow").textContent = nutrition.protein;
+  document.getElementById("calBar").style.width = Math.min(100,(nutrition.cal/1450)*100)+"%";
+  document.getElementById("proteinBar").style.width = Math.min(100,(nutrition.protein/105)*100)+"%";
+}
+document.querySelectorAll(".meal").forEach(btn=>{
+  btn.addEventListener("click",()=>{
+    nutrition.cal += Number(btn.dataset.cal);
+    nutrition.protein += Number(btn.dataset.protein);
+    localStorage.setItem("nutrition",JSON.stringify(nutrition));
+    renderNutrition();
+    btn.textContent="✓ Added"; setTimeout(()=>btn.textContent="+ Add",900);
+  });
+});
+document.getElementById("addCustom").addEventListener("click",()=>{
+  const c = Math.max(0,Number(document.getElementById("customCal").value)||0);
+  const p = Math.max(0,Number(document.getElementById("customProtein").value)||0);
+  nutrition.cal += c; nutrition.protein += p;
+  localStorage.setItem("nutrition",JSON.stringify(nutrition)); renderNutrition();
+  document.getElementById("customCal").value=""; document.getElementById("customProtein").value="";
+});
+document.getElementById("resetNutrition").addEventListener("click",()=>{
+  nutrition={cal:0,protein:0};localStorage.setItem("nutrition",JSON.stringify(nutrition));renderNutrition();
+});
+
+document.getElementById("saveProgress").addEventListener("click",()=>{
+  const w = Number(document.getElementById("weightInput").value);
+  const waistVal = document.getElementById("waistInput").value;
+  const waist = waistVal ? Number(waistVal) : null;
+  const msg = document.getElementById("progressMsg");
+  if(!w || w<30 || w>250){msg.textContent="Enter a valid weight.";return;}
+  progressData.push({date:new Date().toISOString().slice(0,10),weight:w,waist:waist});
+  progressData = progressData.slice(-30);
+  localStorage.setItem("progressData",JSON.stringify(progressData));
+  document.getElementById("weightInput").value="";
+  document.getElementById("waistInput").value="";
+  msg.textContent="Saved ✓";
+  renderProgress();
+});
+
+function renderProgress(){
+  if(progressData.length){
+    const last=progressData[progressData.length-1];
+    document.getElementById("latestWeight").textContent=last.weight.toFixed(1);
+    const latestWaist=[...progressData].reverse().find(x=>x.waist);
+    document.getElementById("latestWaist").textContent=latestWaist ? latestWaist.waist.toFixed(1) : "—";
+  }
+  drawChart();
+}
+
+function drawChart(){
+  const c=document.getElementById("weightChart"),ctx=c.getContext("2d");
+  ctx.clearRect(0,0,c.width,c.height);
+  ctx.fillStyle="#fafafa";ctx.fillRect(0,0,c.width,c.height);
+  if(progressData.length<2){
+    ctx.fillStyle="#6e6e73";ctx.font="14px -apple-system";ctx.fillText("Add at least 2 weigh-ins to see a trend.",18,34);return;
+  }
+  const d=progressData.slice(-14);
+  const vals=d.map(x=>x.weight), min=Math.min(...vals)-0.3,max=Math.max(...vals)+0.3;
+  const pad=28,w=c.width-pad*2,h=c.height-pad*2;
+  ctx.strokeStyle="#e5e5ea";ctx.lineWidth=1;
+  for(let i=0;i<4;i++){const y=pad+(h/3)*i;ctx.beginPath();ctx.moveTo(pad,y);ctx.lineTo(c.width-pad,y);ctx.stroke();}
+  ctx.strokeStyle="#6f5cff";ctx.lineWidth=3;ctx.beginPath();
+  d.forEach((x,i)=>{
+    const px=pad+(w*(i/(d.length-1)));
+    const py=pad+h-((x.weight-min)/(max-min))*h;
+    if(i===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);
+  });
+  ctx.stroke();
+  ctx.fillStyle="#6f5cff";
+  d.forEach((x,i)=>{
+    const px=pad+(w*(i/(d.length-1)));
+    const py=pad+h-((x.weight-min)/(max-min))*h;
+    ctx.beginPath();ctx.arc(px,py,4,0,Math.PI*2);ctx.fill();
+  });
+}
+
+document.querySelectorAll(".tab").forEach(tab=>{
+  tab.addEventListener("click",()=>{
+    document.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"));
+    document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+    tab.classList.add("active");
+    document.getElementById(tab.dataset.page).classList.add("active");
+    if(tab.dataset.page==="progress") setTimeout(drawChart,30);
+  });
+});
+
+renderWorkout();renderWeek();renderNutrition();renderProgress();
+</script>
+</body>
+</html>
